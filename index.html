@@ -1,0 +1,249 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="color-scheme" content="light dark" />
+  <title>الأهداف المالية | برو</title>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;600;700;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+
+<body>
+  <header class="app-header">
+    <div class="container header-inner">
+      <div class="brand">
+        <div class="logo-icon">💰</div>
+        <div>
+          <h1 class="title">الأهداف المالية</h1>
+          <p class="subtitle">إدارة ذكية لمدخراتك</p>
+        </div>
+      </div>
+      <div class="header-actions">
+        <button id="addGoalBtn" class="btn btn-primary main-add-btn" type="button">
+          <span class="main-add-icon">+</span>
+          <span class="main-add-text">إضافة هدف</span>
+        </button>
+        <div class="dropdown-actions">
+          <button id="statsBtn" class="btn btn-icon-only" title="الإحصائيات">📊</button>
+          <button id="themeToggle" class="btn btn-icon-only" title="تبديل الوضع">🌓</button>
+          <button id="backupBtn" class="btn btn-icon-only" title="نسخة احتياطية">💾</button>
+          <button id="logoutBtn" class="btn btn-icon-only btn-danger-text" title="خروج">🚪</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="summary-grid" aria-label="ملخص سريع">
+      <div class="summary-card total-targets">
+        <div class="card-icon">🎯</div>
+        <div class="card-content">
+          <div class="summary-label">إجمالي الأهداف</div>
+          <div id="totalTargets" class="summary-value">0</div>
+        </div>
+      </div>
+      <div class="summary-card total-saved">
+        <div class="card-icon">✅</div>
+        <div class="card-content">
+          <div class="summary-label">المُدخر الحالي</div>
+          <div id="totalSaved" class="summary-value">0</div>
+        </div>
+      </div>
+      <div class="summary-card total-remaining">
+        <div class="card-icon">⏳</div>
+        <div class="card-content">
+          <div class="summary-label">المتبقي للوصول</div>
+          <div id="totalRemaining" class="summary-value">0</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="toolbar-section">
+      <div class="toolbar-container">
+        <div class="search-box">
+          <input id="searchInput" type="search" placeholder="ابحث في أهدافك..." />
+        </div>
+        <div class="filters-group">
+          <select id="sortSelect" class="styled-select">
+            <option value="updatedDesc">الأحدث</option>
+            <option value="progressDesc">الأعلى إنجازاً</option>
+            <option value="remainingAsc">الأقل متبقياً</option>
+            <option value="targetDesc">الأكبر هدفاً</option>
+            <option value="nameAsc">الاسم</option>
+          </select>
+          <select id="filterSelect" class="styled-select">
+            <option value="all">الكل</option>
+            <option value="active">مستمر</option>
+            <option value="done">مكتمل</option>
+            <option value="noDeadline">بدون تاريخ وصول</option>
+            <option value="dueSoon">قريب الانتهاء (30 يوم)</option>
+            <option value="overdue">متأخر</option>
+          </select>
+          <div class="currency-box">
+            <input id="currencyInput" type="text" maxlength="5" placeholder="العملة" />
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="goals-section">
+      <div id="goalsEmpty" class="empty-state" hidden>
+        <div class="empty-icon">📂</div>
+        <p>لم تضف أي أهداف مالية حتى الآن</p>
+        <button class="btn btn-primary" type="button" id="addGoalBtn2">ابدأ الآن</button>
+      </div>
+      <ul id="goalsList" class="goals-grid" aria-live="polite"></ul>
+    </section>
+  </main>
+
+  <div id="toastHost" class="toast-host" aria-live="polite" aria-atomic="true"></div>
+
+  <dialog id="goalDialog" class="modal">
+    <form method="dialog" id="goalForm" class="modal-card">
+      <div class="modal-header">
+        <h2 id="goalDialogTitle" class="modal-title">إضافة هدف</h2>
+        <button class="icon-btn" data-close-dialog="goalDialog" aria-label="إغلاق" type="button">✕</button>
+      </div>
+
+      <div class="modal-body">
+        <input type="hidden" id="goalId" />
+        <div class="grid">
+          <div class="field">
+            <label for="goalName">اسم الهدف</label>
+            <input id="goalName" required maxlength="60" placeholder="مثال: شراء لابتوب" />
+            <div class="error" id="goalNameError" hidden></div>
+          </div>
+          <div class="field">
+            <label for="goalTarget">قيمة الهدف</label>
+            <input id="goalTarget" required inputmode="decimal" placeholder="مثال: 1500" />
+            <div class="error" id="goalTargetError" hidden>أدخل رقمًا صحيحًا أكبر من 0</div>
+          </div>
+        </div>
+
+        <div class="grid">
+          <div class="field span-full">
+            <label for="goalDescription">وصف الهدف (اختياري)</label>
+            <textarea id="goalDescription" maxlength="200" rows="3" placeholder="مثال: لابتوب للعمل والدراسة"></textarea>
+          </div>
+          <div class="field">
+            <label for="goalDeadline">تاريخ الوصول للهدف (اختياري)</label>
+            <input id="goalDeadline" type="date" />
+          </div>
+        </div>
+
+        <div id="goalCalc" class="calc" aria-live="polite">
+          <div class="calc-title">حاسبة الخطة</div>
+          <div class="calc-controls">
+            <label class="calc-label" for="goalPlanMode">الخطة</label>
+            <select id="goalPlanMode" class="calc-select">
+              <option value="monthly" selected>شهريًا</option>
+              <option value="weekly">أسبوعيًا</option>
+            </select>
+          </div>
+          <div id="goalCalcBody" class="calc-body">أدخل قيمة الهدف وحدد تاريخ الوصول لحساب المبلغ المطلوب.</div>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <button class="btn btn-ghost" data-close-dialog="goalDialog" type="button">إلغاء</button>
+        <button id="goalSaveBtn" class="btn btn-primary" value="default" type="submit">حفظ</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="contribDialog" class="modal">
+    <form method="dialog" id="contribForm" class="modal-card">
+      <div class="modal-header">
+        <h2 id="contribDialogTitle" class="modal-title">إضافة مبلغ</h2>
+        <button class="icon-btn" data-close-dialog="contribDialog" aria-label="إغلاق" type="button">✕</button>
+      </div>
+
+      <div class="modal-body">
+        <input type="hidden" id="contribGoalId" />
+        <input type="hidden" id="contribId" />
+        <div class="grid">
+          <div class="field">
+            <label for="contribAmount">القيمة المضافة</label>
+            <input id="contribAmount" required inputmode="decimal" placeholder="مثال: 50" />
+            <div class="error" id="contribAmountError" hidden>أدخل رقمًا صحيحًا أكبر من 0</div>
+          </div>
+          <div class="field">
+            <label for="contribDate">التاريخ</label>
+            <input id="contribDate" type="date" />
+          </div>
+        </div>
+        <div class="field">
+          <label for="contribNote">ملاحظة (اختياري)</label>
+          <input id="contribNote" maxlength="120" placeholder="مثال: من الراتب" />
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <button class="btn btn-ghost" data-close-dialog="contribDialog" type="button">إلغاء</button>
+        <button id="contribSaveBtn" class="btn btn-primary" value="default" type="submit">حفظ</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="backupDialog" class="modal">
+    <form method="dialog" id="backupForm" class="modal-card">
+      <div class="modal-header">
+        <h2 class="modal-title">نسخة احتياطية</h2>
+        <button class="icon-btn" data-close-dialog="backupDialog" aria-label="إغلاق" type="button">✕</button>
+      </div>
+
+      <div class="modal-body">
+        <p class="hint">يمكنك تصدير البيانات كملف CSV أو استيرادها لاحقًا.</p>
+        <div class="backup-actions">
+          <button id="exportBtn" class="btn btn-primary" type="button">تصدير CSV</button>
+          <label class="btn btn-ghost file-btn" for="importInput">استيراد CSV</label>
+          <input id="importInput" type="file" accept=".csv,text/csv" hidden />
+        </div>
+        <div class="divider"></div>
+        <button id="resetBtn" class="btn btn-danger" type="button">مسح كل البيانات</button>
+      </div>
+
+      <div class="modal-footer">
+        <button class="btn btn-primary" data-close-dialog="backupDialog" type="button">إغلاق</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="statsDialog" class="modal">
+    <form method="dialog" id="statsForm" class="modal-card">
+      <div class="modal-header">
+        <h2 class="modal-title">إحصائيات</h2>
+        <button class="icon-btn" data-close-dialog="statsDialog" aria-label="إغلاق" type="button">✕</button>
+      </div>
+
+      <div class="modal-body">
+        <div class="stats-controls">
+          <label class="calc-label" for="statsRange">الفترة</label>
+          <select id="statsRange" class="calc-select">
+            <option value="1">آخر شهر</option>
+            <option value="3">آخر 3 أشهر</option>
+            <option value="6" selected>آخر 6 أشهر</option>
+            <option value="12">آخر سنة</option>
+          </select>
+        </div>
+        <div id="statsSummary" class="stats-grid" aria-live="polite"></div>
+        <div class="divider"></div>
+        <div class="stats-title">الإضافات حسب الشهر</div>
+        <div class="stats-chart">
+          <canvas id="statsChart" height="180"></canvas>
+        </div>
+        <ul id="statsMonthly" class="stats-list"></ul>
+      </div>
+
+      <div class="modal-footer">
+        <button class="btn btn-primary" data-close-dialog="statsDialog" type="button">إغلاق</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script src="./app.js" defer></script>
+</body>
+
+</html>
